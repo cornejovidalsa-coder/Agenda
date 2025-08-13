@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agenda Personal</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        margin: 0; padding: 0;
+        background: #b22222; /* Rojo italiano */
+        color: white;
+        text-shadow: 1px 1px 2px black;
+    }
+    header {
+        text-align: center;
+        padding: 1rem;
+        background: rgba(0,0,0,0.2);
+    }
+    h1 {
+        margin: 0;
+        font-size: 1.8rem;
+    }
+    h2 {
+        margin-top: 1rem;
+        border-bottom: 2px solid rgba(255,255,255,0.3);
+        padding-bottom: 0.3rem;
+    }
+    .container {
+        padding: 1rem;
+    }
+    .task {
+        display: flex;
+        flex-direction: column;
+        background: rgba(255,255,255,0.1);
+        padding: 0.8rem;
+        margin-bottom: 0.5rem;
+        border-radius: 10px;
+        box-shadow: 0px 2px 5px rgba(0,0,0,0.4);
+    }
+    .task strong {
+        font-size: 1.1rem;
+    }
+    .task small {
+        opacity: 0.9;
+    }
+    .btn {
+        margin-top: 0.5rem;
+        background: white;
+        color: #b22222;
+        font-weight: bold;
+        border: none;
+        padding: 0.4rem 0.6rem;
+        border-radius: 8px;
+        cursor: pointer;
+        text-shadow: none;
+    }
+    input, textarea {
+        width: 100%;
+        margin-bottom: 0.5rem;
+        padding: 0.5rem;
+        border-radius: 8px;
+        border: none;
+        font-size: 1rem;
+    }
+    input:focus, textarea:focus {
+        outline: 2px solid white;
+    }
+    .calendar {
+        margin-top: 1rem;
+    }
+</style>
+</head>
+<body>
+
+<header>
+    <h1>📅 Mi Agenda Personal</h1>
+    <p id="fecha-hoy"></p>
+</header>
+
+<div class="container">
+    <h2>⏳ Pendientes de Hoy</h2>
+    <div id="pendientes"></div>
+
+    <h2>😄 Completadas Hoy</h2>
+    <div id="completadas"></div>
+
+    <hr>
+    <h2>➕ Agregar Tarea</h2>
+    <input type="text" id="titulo" placeholder="Título">
+    <input type="time" id="hora">
+    <input type="text" id="lugar" placeholder="Lugar">
+    <textarea id="descripcion" placeholder="Descripción"></textarea>
+    <input type="date" id="fecha-tarea">
+    <button class="btn" onclick="agregarTarea()">Agregar</button>
+
+    <div class="calendar">
+        <h2>📆 Ver otro día</h2>
+        <input type="date" id="fecha-calendario" onchange="cambiarDia()">
+    </div>
+</div>
+
+<script>
+let tareas = JSON.parse(localStorage.getItem("tareas")) || {};
+let fechaActual = new Date().toISOString().split("T")[0];
+
+document.getElementById("fecha-hoy").innerText = fechaActual;
+document.getElementById("fecha-tarea").value = fechaActual;
+document.getElementById("fecha-calendario").value = fechaActual;
+
+function mostrarTareas(fecha) {
+    let pendientes = document.getElementById("pendientes");
+    let completadas = document.getElementById("completadas");
+    pendientes.innerHTML = "";
+    completadas.innerHTML = "";
+
+    if (!tareas[fecha]) tareas[fecha] = [];
+
+    tareas[fecha].forEach((t, i) => {
+        let div = document.createElement("div");
+        div.className = "task";
+        div.innerHTML = `
+            <strong>${t.hora} - ${t.titulo}</strong>
+            <small>📍 ${t.lugar || "Sin lugar"}</small>
+            <small>${t.descripcion || ""}</small>
+        `;
+
+        let btn = document.createElement("button");
+        btn.className = "btn";
+        btn.innerText = t.completada ? "Desmarcar" : "Marcar como lista";
+        btn.onclick = () => {
+            tareas[fecha][i].completada = !t.completada;
+            guardarTareas();
+            mostrarTareas(fecha);
+        };
+
+        div.appendChild(btn);
+        if (t.completada) completadas.appendChild(div);
+        else pendientes.appendChild(div);
+    });
+}
+
+function agregarTarea() {
+    let titulo = document.getElementById("titulo").value;
+    let hora = document.getElementById("hora").value;
+    let lugar = document.getElementById("lugar").value;
+    let descripcion = document.getElementById("descripcion").value;
+    let fecha = document.getElementById("fecha-tarea").value;
+
+    if (!titulo || !hora) {
+        alert("Por favor ingresa título y hora");
+        return;
+    }
+
+    if (!tareas[fecha]) tareas[fecha] = [];
+
+    tareas[fecha].push({
+        titulo, hora, lugar, descripcion, completada: false
+    });
+
+    guardarTareas();
+    mostrarTareas(fecha);
+    document.getElementById("titulo").value = "";
+    document.getElementById("hora").value = "";
+    document.getElementById("lugar").value = "";
+    document.getElementById("descripcion").value = "";
+}
+
+function cambiarDia() {
+    let fecha = document.getElementById("fecha-calendario").value;
+    mostrarTareas(fecha);
+}
+
+function guardarTareas() {
+    localStorage.setItem("tareas", JSON.stringify(tareas));
+}
+
+mostrarTareas(fechaActual);
+</script>
+
+</body>
+</html>
